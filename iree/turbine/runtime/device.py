@@ -621,6 +621,7 @@ DEVICE_TARGET_COMPILE_FLAGS: dict[str, tuple[str, ...]] = {
     "local-task": (
         "--iree-hal-target-backends=llvm-cpu",
         "--iree-llvmcpu-target-cpu-features=host",
+        "--iree-input-demote-f64-to-f32=false",
     ),
 }
 
