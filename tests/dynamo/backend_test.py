@@ -46,6 +46,16 @@ def test_generic_backend_inference_only(device: torch.device):
     assert max_err <= atol, f"Forward numerics failure: {max_err=} for {atol=}."
 
 
+def test_generic_backend_cpu_float64():
+    def squared_residual(x):
+        residual = x - 1.0
+        return (residual * residual).sum()
+
+    x = torch.tensor([1.0 + 2**-30, 1.0 - 2**-29], dtype=torch.float64)
+    compiled = torch.compile(squared_residual, backend="iree_turbine", fullgraph=True)
+    torch.testing.assert_close(compiled(x), squared_residual(x), rtol=0, atol=0)
+
+
 @pytest.mark.parametrize(
     "device",
     [
