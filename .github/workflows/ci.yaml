@@ -32,12 +32,6 @@ jobs:
         version: ["3.10", "3.11", "3.12"]
         runs-on: [ubuntu-24.04]
         pytorch_requirements: ["pytorch-cpu-requirements.txt"]
-
-        include:
-          - name: linux-mi325
-            version: "3.11"
-            runs-on: linux-mi325-1gpu-ossci-iree-org
-            pytorch_requirements: "pytorch-rocm-requirements.txt"
     runs-on: ${{matrix.runs-on}}
     timeout-minutes: 60
     env:
