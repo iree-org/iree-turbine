@@ -49,6 +49,31 @@ class TensorTest(unittest.TestCase):
         t_t = t_cpu.to(device="turbine")
         np.testing.assert_array_equal(t_cpu, t_t.cpu())
 
+    def test_native_tensor_to(self):
+        tensor = torch.arange(4, dtype=torch.float32)
+
+        for converted in (
+            tensor.to(dtype=torch.float64),
+            tensor.to("cpu", torch.float64),
+            tensor.to(device="cpu", dtype=torch.float64),
+            tensor.to(torch.empty(4, dtype=torch.float64)),
+        ):
+            self.assertEqual(converted.device, torch.device("cpu"))
+            self.assertEqual(converted.dtype, torch.float64)
+            np.testing.assert_array_equal(converted.numpy(), tensor.numpy())
+
+        copied = tensor.to("cpu", copy=True)
+        self.assertNotEqual(copied.data_ptr(), tensor.data_ptr())
+        np.testing.assert_array_equal(copied.numpy(), tensor.numpy())
+
+    def test_native_module_to(self):
+        model = torch.nn.Linear(2, 3)
+        self.assertIs(model.to("cpu"), model)
+        self.assertIs(model.to(device="cpu", dtype=torch.float64), model)
+        for parameter in model.parameters():
+            self.assertEqual(parameter.device, torch.device("cpu"))
+            self.assertEqual(parameter.dtype, torch.float64)
+
     def test_factory_function_empty(self):
         # Factory functions
         t1 = torch.empty(4, device="turbine")

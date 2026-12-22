@@ -373,8 +373,16 @@ def _calculate_c_contig_size(size: Sequence[int], dtype: torch.dtype) -> int:
 # And some factory functions
 # By hand
 @raw_factory(torch.Tensor.to)
-def to(super_fn, self, device, dtype=None, non_blocking=None):
-    # Note that we only implement a subset of .to() here
+def to(super_fn, self, *args, **kwargs):
+    device = args[0] if args else kwargs.get("device")
+    if _parse_device(device) is None and not isinstance(self, DeviceTensor):
+        # Preserve all of PyTorch's overloads for ordinary tensors.
+        return super_fn(self, *args, **kwargs)
+    return _to_turbine(self, *args, **kwargs)
+
+
+def _to_turbine(self, device, dtype=None, non_blocking=None):
+    # Turbine tensors implement a subset of .to().
     turbine_device = _parse_device(device)
     if turbine_device:
         # To turbine.
@@ -384,7 +392,7 @@ def to(super_fn, self, device, dtype=None, non_blocking=None):
         )
         new_t._async_copy_from_host(self.numpy())
         return new_t
-    elif isinstance(self, DeviceTensor):
+    else:
         # From turbine.
         # TODO: We can handle certain catwalk cases from/to specific device classes
         # before just falling back to transferring through the CPU.
@@ -396,8 +404,6 @@ def to(super_fn, self, device, dtype=None, non_blocking=None):
         memory = storage.buffer.map()
         np_array = memory.asarray(self.size(), dtype_descr)
         return torch.from_numpy(np_array)
-    else:
-        return super_fn(self, device)
 
 
 @raw_factory(torch._C._nn._parse_to)
@@ -410,7 +416,7 @@ def _parse_to(super_fn, *args, **kwargs):
         convert_to_format = None
         return device, dtype, non_blocking, convert_to_format
     else:
-        return super_fn(self, device)
+        return super_fn(*args, **kwargs)
 
 
 @device_factory(torch.empty)
