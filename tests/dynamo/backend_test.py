@@ -8,6 +8,20 @@ import pytest
 import torch
 
 
+def test_compiled_take():
+    @torch.compile(backend="iree_turbine", fullgraph=True, dynamic=False)
+    def take(tensor, indices):
+        return torch.take(tensor, indices)
+
+    tensor = torch.arange(20, dtype=torch.float32).reshape(4, 5)
+    for indices in (
+        torch.tensor([1, 2, 3]),
+        torch.tensor([[0, -1], [4, -5]]),
+        torch.tensor([[3, 0], [-2, 11]]),
+    ):
+        torch.testing.assert_close(take(tensor, indices), torch.take(tensor, indices))
+
+
 @pytest.mark.parametrize(
     "device",
     [
