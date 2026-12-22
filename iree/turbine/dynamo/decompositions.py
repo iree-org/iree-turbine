@@ -97,6 +97,7 @@ def _get_default_decomposition_ops() -> DecompositionOpsList:
         aten._euclidean_dist,
         aten.index_copy,
         aten.index_copy_,
+        aten.take,
         aten.grid_sampler_2d,
         aten.log_sigmoid_forward,
         aten.unsafe_split.Tensor,
